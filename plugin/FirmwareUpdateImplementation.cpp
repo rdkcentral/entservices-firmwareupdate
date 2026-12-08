@@ -1741,20 +1741,6 @@ bool createDirectory(const std::string &path) {
         return false;
     }
     
-    // Check for path traversal sequences
-    if (path.find("..") != std::string::npos) {
-        SWUPDATEERR("Invalid path: path traversal sequences not allowed\n");
-        return false;
-    }
-    
-    // Additional validation: ensure path contains only safe characters
-    for (char c : path) {
-        if (!isalnum(c) && c != '/' && c != '-' && c != '_' && c != '.') {
-            SWUPDATEERR("Invalid path: contains unsafe character\n");
-            return false;
-        }
-    }
-    
     if (mkdir(path.c_str(), 0755) == 0) {
         // Directory created successfully
         return true;
@@ -1776,13 +1762,6 @@ bool copyFileToDirectory(const char *source_file, const char *destination_dir) {
         return false;
     }
 
-    // Validate source file path to prevent traversal
-    std::string source_path(source_file);
-    if (source_path.find("..") != std::string::npos) {
-        SWUPDATEERR("Invalid source path: path traversal sequences not allowed\n");
-        return false;
-    }
-
     // Ensure the destination directory exists
     if (!createDirectory(destination_dir)) {
         SWUPDATEERR("Failed to create or access directory: %s\n", destination_dir);
@@ -1792,16 +1771,8 @@ bool copyFileToDirectory(const char *source_file, const char *destination_dir) {
     // Extract file name from the source file path
     const char *file_name = strrchr(source_file, '/');
     file_name = file_name ? file_name + 1 : source_file;
-
-    // Validate file name to prevent path traversal
-    std::string safe_file_name(file_name);
-    if (safe_file_name.find("..") != std::string::npos || safe_file_name.find('/') != std::string::npos) {
-        SWUPDATEERR("Invalid file name: path traversal sequences not allowed\n");
-        return false;
-    }
-
     // Construct the destination file path
-    std::string dest_file_path = std::string(destination_dir) + "/" + safe_file_name;
+    std::string dest_file_path = std::string(destination_dir) + "/" + file_name;
 
     struct stat src_stat;
     const int sourceFd = open(source_file, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
